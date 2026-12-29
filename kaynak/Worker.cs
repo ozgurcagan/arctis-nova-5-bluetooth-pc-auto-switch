@@ -1,0 +1,64 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Threading;
+
+class Worker {
+  readonly object k = new object(), kk = new object(); readonly AutoResetEvent wake = new AutoResetEvent(false); readonly Stopwatch saat = Stopwatch.StartNew();
+  volatile bool stop, recheck = true, test; volatile int src = -1, tus = -1; volatile string who = "", neden = ""; Thread ana;
+  readonly Karar karar = new Karar(0); public readonly Telefon Tel;
+  public readonly Ayar A = new Ayar(); public readonly Ses S;
+  public Worker() { karar.Sessizlik = A.Sn; Tel = new Telefon(Log); Tel.Istek = A.Bt; S = new Ses(A, delegate { return Arama; }, Log); }
+  public void Uygula() { lock (kk) karar.Sessizlik = A.Sn; Tel.Istek = A.Bt; A.Yaz(); }
+  // Secilen sure boyunca telefonda kal; 0 iptal
+  public void Sureli(int dk) { lock (kk) karar.SureSon = dk == 0 ? 0 : saat.Elapsed.TotalSeconds + dk * 60; Log("telefonda kal: " + dk + " dk"); wake.Set(); }
+  public int Kalan { get { lock (kk) { double r = karar.SureSon - saat.Elapsed.TotalSeconds; return karar.SureSon > 0 && r > 0 ? (int)Math.Ceiling(r / 60) : 0; } } }
+  public int Zorla { get { lock (kk) return karar.Zorla; } set { lock (kk) { karar.Zorla = value; karar.SureSon = 0; } Log("secim: " + (value < 0 ? "otomatik" : value == 0 ? "PC" : "telefon")); wake.Set(); } }
+  public void Kisayol() { int z; lock (kk) { if (karar.SureSon > 0) { karar.SureSon = 0; karar.Zorla = -1; } else karar.Degistir(); z = karar.Zorla; } Log("kisayol: " + (z < 0 ? "otomatik" : z == 0 ? "PC" : "telefon")); wake.Set(); }
+  public bool Arama { get { lock (kk) return karar.Arama; } set { lock (kk) karar.Arama = value; Log(value ? "arama kilidi acildi" : "arama kilidi kapandi"); wake.Set(); } }
+  public int Src { get { return src; } } public string Neden { get { return neden; } } public string Who { get { return who; } } public bool Test { get { return test; } }
+  static readonly string LogPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ikises.log");
+  string last = "";
+  public void Log(string s) { lock (k) { if (s == last) return; last = s; try {
+    FileInfo f = new FileInfo(LogPath); if (f.Exists && f.Length > 300000) f.Delete();
+    File.AppendAllText(LogPath, DateTime.Now.ToString("dd.MM HH:mm:ss.fff ") + s + Environment.NewLine); } catch { } } }
+  public void Start() { ana = new Thread(Loop); ana.IsBackground = true; ana.SetApartmentState(ApartmentState.MTA); ana.Start(); Thread b = new Thread(Listen); b.IsBackground = true; b.Start(); }
+  // Kapanirken kulakligi PC sesinde birakir
+  public void Stop() { stop = true; S.Stop(); Tel.Stop(); wake.Set(); if (ana != null) ana.Join(3000); }
+
+  static int Ask(Hid.Dev d) { d.AskSource(); Stopwatch w = Stopwatch.StartNew();
+    while (w.ElapsedMilliseconds < 1500) { byte[] r = d.Read(300); if (r != null && r.Length > 2 && r[1] == 0xAB) return r[2]; } return -1; }
+
+  // Kulakligin kendi gonderdigi olaylar (tus, pil): yalniz dinler, soru sormaz.
+  void Listen() { while (!stop) { try { using (Hid.Dev e = new Hid.Dev("mi_05", false)) { recheck = true; wake.Set();
+      while (!stop) { byte[] r = e.Read(5000); if (r == null) continue; Log("olay " + BitConverter.ToString(r, 1, Math.Min(4, r.Length - 1))); if (r.Length > 3 && r[1] == 0xAA && r[3] == 3 && r[2] <= 1) tus = r[2]; else if (r.Length > 2 && r[1] == 0xB7 && r[2] <= 100) { A.PilZaman = DateTime.Now.ToString("dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture); A.Pil = r[2]; A.Yaz(); } else recheck = true; wake.Set(); } } }
+    catch (Exception x) { Log("dinleme: " + x.Message); Thread.Sleep(5000); } } }
+
+  void Loop() {
+    double next = 0, mikSon = -1, medSon = -1; bool mic = false; int med = -1; string kim = ""; bool erken = true; double erkenT = -1; Medya.Durum();
+    while (!stop) {
+      try {
+        // Ayri bir olcum programi calisirken araya girme
+        EventWaitHandle tv; if (EventWaitHandle.TryOpenExisting("IkiSes_test", out tv)) { tv.Dispose(); test = true; src = -1; recheck = true; next = 0; wake.WaitOne(500); continue; }
+        test = false; double t = saat.Elapsed.TotalSeconds;
+        if (t - mikSon >= 0.25) { mikSon = t; List<string> u = Mik.Users(null); mic = u.Count > 0; if (mic) who = u[0]; }
+        bool kul = Mik.Tepe() > 0.001f, uyg = false, ses = kul;
+        // Telefondayken sese Sonar'in girisinde bakilir, kulakliga ulasmasi beklenmez. O ses kulakliga hic gelmiyorsa bu yol birakilir.
+        if (kul) { erken = true; erkenT = -1; } else if (src == 0 && erkenT >= 0 && t - erkenT > 1) { erken = false; erkenT = -1; }
+        if (src != 0 && !kul && erken) ses = Mik.ErkenTepe() > 0.001f; int want; string nd; double bas;
+        // Oturumlara yalniz gerektiginde bakilir: telefondayken ses gelince hemen, PC'deyken seyrek
+        if (src != 0) { if (ses) { uyg = Mik.UygulamaSesi(out kim); if (uyg) med = Medya.Durum(); } } else if (t - medSon >= 0.3) { medSon = t; med = Medya.Durum(); }
+        lock (kk) { int b = tus; if (b >= 0) { tus = -1; src = b; karar.Arama = false; karar.SureSon = 0; karar.Zorla = -1; if (karar.Sec(t, ses, uyg, med, mic, Tel.Bagli) != b) karar.Zorla = b; }
+          want = karar.Sec(t, ses, uyg, med, mic, Tel.Bagli); nd = karar.Neden; bas = karar.SesBasi; }
+        if ((src != want || recheck) && t >= next) { recheck = false;
+          using (Hid.Dev d = new Hid.Dev("mi_03", true)) { int s = src >= 0 && src != want ? src : Ask(d);
+            if (s >= 0 && s != want) { double t0 = saat.Elapsed.TotalSeconds; d.SetSource(want); s = Ask(d); if (nd == "ses") { if (!kul) erkenT = t; Log(string.Format("sure: {0} {1}, sesin basindan komuta {2:0} ms", kim, med == 1 ? "medya" : "ses", (t0 - bas) * 1000)); } Log((want == 0 ? "PC'ye" : "telefona") + " gecildi (" + nd + (nd == "mik" ? " " + who : "") + "), okunan " + s); }
+            src = s; next = t + (s == want ? 0.5 : 10); } }
+        neden = nd;
+      } catch (Exception x) { src = -1; recheck = true; next = saat.Elapsed.TotalSeconds + 10; Log("hata: " + x.Message); }
+      wake.WaitOne(src == 1 ? 15 : 100);
+    }
+    try { using (Hid.Dev d = new Hid.Dev("mi_03", true)) d.SetSource(0); Log("kapandi, PC sesinde birakildi"); } catch { }
+  }
+}
