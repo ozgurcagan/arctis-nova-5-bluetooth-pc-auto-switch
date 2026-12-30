@@ -15,7 +15,7 @@ using D = System.Drawing;
 using WF = System.Windows.Forms;
 
 // Pencerenin gosterdigi her sey
-class Durum { public int Src = -1, Zorla = -1, Sn = 10; public string Neden = "", Kim = "", Bt = ""; public bool Bagli, BtIstek = true, Test, Kisayol = true, Arama, Kis = true, Kisik, Baslat = true; public int PcSes = 100, TelSes = 100, Pil = -1, Kalan; public string PilZaman = ""; }
+class Durum { public int Src = -1, Zorla = -1, Sn = 10; public string Neden = "", Kim = "", Bt = ""; public bool Kapali, Bagli, BtIstek = true, Test, Kisayol = true, Arama, Kis = true, Kisik, Baslat = true; public int PcSes = 100, TelSes = 100, Pil = -1, Kalan; public string PilZaman = ""; }
 
 class Pencere {
   static readonly Color Pc = C("#5AB0FF"), Tel = C("#FFB454"), Sonuk = C("#2A313C"), Soluk = C("#9AA5B5"), Yazi = C("#EEF1F6");
@@ -107,25 +107,25 @@ class Pencere {
   static void Renk(SolidColorBrush b, Color c, bool canli) { if (canli && SystemParameters.ClientAreaAnimation) b.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(c, TimeSpan.FromMilliseconds(220))); else { b.BeginAnimation(SolidColorBrush.ColorProperty, null); b.Color = c; } }
   void Y(string n, string s) { TextBlock t = F<TextBlock>(n); if (t.Text != s) t.Text = s; }
   static string Ad(string p) { return p.Length == 0 ? "Bir uygulama" : char.ToUpper(p[0]) + p.Substring(1); }
-  public static string Kisa(Durum d) { return d.Test ? "Mikrofon testi sürüyor" : d.Src < 0 ? "Kulaklığa ulaşılamıyor" : d.Src == 1 ? "Telefonu dinliyorsun" : d.Bagli ? "Bilgisayar ve telefon birlikte" : "Bilgisayarı dinliyorsun"; }
+  public static string Kisa(Durum d) { return d.Test ? "Mikrofon testi sürüyor" : d.Kapali ? "Kulaklık kapalı" : d.Src < 0 ? "Kulaklığa ulaşılamıyor" : d.Src == 1 ? "Telefonu dinliyorsun" : d.Bagli ? "Bilgisayar ve telefon birlikte" : "Bilgisayarı dinliyorsun"; }
   string onceki;
   public void Goster(Durum d, bool canli) {
-    string imza = string.Join("|", new object[] { d.Src, d.Zorla, d.Sn, d.Neden, d.Kim, d.Bt, d.Bagli, d.BtIstek, d.Test, d.Kisayol, d.Arama, F<CheckBox>("oto").IsChecked, F<CheckBox>("bt").IsChecked, F<CheckBox>("kisma").IsChecked, F<CheckBox>("basla").IsChecked, d.Kis, d.Baslat, d.Kisik, d.PcSes, d.TelSes, d.Pil, d.PilZaman, d.Kalan }); if (imza == onceki) return; onceki = imza;
-    int hal = d.Test || d.Src < 0 ? -1 : d.Src == 1 ? 1 : d.Bagli ? 2 : 0; bool pc = hal == 0 || hal == 2, tel = hal == 1 || hal == 2;
+    string imza = string.Join("|", new object[] { d.Kapali, d.Src, d.Zorla, d.Sn, d.Neden, d.Kim, d.Bt, d.Bagli, d.BtIstek, d.Test, d.Kisayol, d.Arama, F<CheckBox>("oto").IsChecked, F<CheckBox>("bt").IsChecked, F<CheckBox>("kisma").IsChecked, F<CheckBox>("basla").IsChecked, d.Kis, d.Baslat, d.Kisik, d.PcSes, d.TelSes, d.Pil, d.PilZaman, d.Kalan }); if (imza == onceki) return; onceki = imza;
+    int hal = d.Test || d.Kapali || d.Src < 0 ? -1 : d.Src == 1 ? 1 : d.Bagli ? 2 : 0; bool pc = hal == 0 || hal == 2, tel = hal == 1 || hal == 2;
     if (hal != eskiHal) { eskiHal = hal; Renk(bPc, pc ? Pc : Sonuk, canli); Renk(bTel, tel ? Tel : Sonuk, canli); Renk(fPc, pc ? Pc : Soluk, canli); Renk(fTel, tel ? Tel : Soluk, canli); Renk(fAna, hal == 0 ? Pc : hal == 1 ? Tel : Yazi, canli); }
     if (d.Arama != eskiAra) { eskiAra = d.Arama; Renk(bAra, d.Arama ? Tel : Sonuk, canli); Renk(fAra, d.Arama ? Tel : Soluk, canli); }
     Y("araAd", d.Arama ? "Arama bitti" : "Aramadayım"); Y("dAra", d.Arama ? "Kilitli: hiçbir şey seni telefondan ayırmaz. Bitince tıkla." : "Tıkla ya da Ctrl + Alt + F10. Kapatana kadar telefonda kalır.");
-    Y("ana", d.Test ? "Test sürüyor" : hal == -1 ? "Bağlantı yok" : hal == 2 ? "İkisi birlikte" : hal == 1 ? "Telefon" : "Bilgisayar");
+    Y("ana", d.Test ? "Test sürüyor" : d.Kapali ? "Kulaklık kapalı" : hal == -1 ? "Bağlantı yok" : hal == 2 ? "İkisi birlikte" : hal == 1 ? "Telefon" : "Bilgisayar");
     string k = Ad(d.Kim), n = d.Neden;
-    Y("neden", d.Test ? "Mikrofon testi bitince geri döner." : hal == -1 ? "Dongle takılı mı, kulaklık açık mı?" : n == "arama" ? "Arama kilidi açık." : n == "sure" ? "Seçtiğin süre boyunca telefondasın." : n == "sen" ? "Sen seçtin. Kendiliğinden geçiş kapalı." : hal == 2 ? "Telefonun sesi bilgisayar üzerinden geliyor." : n == "mik" ? k + " mikrofonunu kullanıyor." : n == "uzak" ? "Telefon uzaklaştı. Dönünce bilgisayar sesi gelir." : hal == 1 ? "Bilgisayar sessiz." : "Bilgisayarda ses var ya da yeni sustu.");
-    Y("dPc", pc ? "Kulaklıkta" : hal == -1 ? "Bilinmiyor" : "Dinlemek için tıkla"); Y("dTel", hal == 2 ? "Kulaklıkta, PC üzerinden" : tel ? "Kulaklığa bağlıysa duyarsın" : hal == -1 ? "Bilinmiyor" : "Dinlemek için tıkla");
+    Y("neden", d.Test ? "Mikrofon testi bitince geri döner." : d.Kapali ? "Kapandı ya da menzilden çıktı. Açılınca kendiliğinden devam eder." : hal == -1 ? "Dongle takılı mı, kulaklık açık mı?" : n == "arama" ? "Arama kilidi açık." : n == "sure" ? "Seçtiğin süre boyunca telefondasın." : n == "sen" ? "Sen seçtin. Kendiliğinden geçiş kapalı." : hal == 2 ? "Telefonun sesi bilgisayar üzerinden geliyor." : n == "mik" ? k + " mikrofonunu kullanıyor." : n == "uzak" ? "Telefon uzaklaştı. Dönünce bilgisayar sesi gelir." : hal == 1 ? "Bilgisayar sessiz." : "Bilgisayarda ses var ya da yeni sustu.");
+    string yok = d.Kapali ? "Kulaklık kapalı" : "Bilinmiyor"; Y("dPc", pc ? "Kulaklıkta" : hal == -1 ? yok : "Dinlemek için tıkla"); Y("dTel", hal == 2 ? "Kulaklıkta, PC üzerinden" : tel ? "Kulaklığa bağlıysa duyarsın" : hal == -1 ? yok : "Dinlemek için tıkla");
     doluyor = true; F<CheckBox>("oto").IsChecked = d.Zorla < 0; F<CheckBox>("bt").IsChecked = d.BtIstek; F<CheckBox>("kisma").IsChecked = d.Kis; F<CheckBox>("basla").IsChecked = d.Baslat;
     F<Slider>("sPc").Value = d.PcSes; F<Slider>("sTel").Value = d.TelSes; doluyor = false; Y("sPcY", "%" + d.PcSes); Y("sTelY", "%" + d.TelSes); F<Slider>("sTel").IsEnabled = d.Bagli; F<Slider>("sTel").Opacity = d.Bagli ? 1 : 0.4;
     Y("dSes", d.Kisik ? "Konuşuyorsun, diğer sesler kısıldı." : d.Bagli ? "İki sesi istediğin gibi dengele." : "Telefonun düzeyi, telefon PC'ye bağlıyken ayarlanır.");
     Y("pil", d.Pil < 0 ? "Pil bekleniyor" : "Pil %" + d.Pil); F<TextBlock>("pil").ToolTip = d.Pil < 0 ? "Kulaklık pili değişince kendisi bildirir." : "Kulaklığın son bildirdiği: " + d.PilZaman;
     Y("dSure", d.Kalan > 0 ? d.Kalan + " dk kaldı" : "PC sesi araya girmez."); foreach (string b in new string[] { "s15", "s30", "s60" }) F<Button>(b).Visibility = d.Kalan > 0 ? Visibility.Collapsed : Visibility.Visible; F<Button>("sIptal").Visibility = d.Kalan > 0 ? Visibility.Visible : Visibility.Collapsed;
     Y("dOto", d.Zorla < 0 ? "PC'de ses başlayınca PC'ye, durunca telefona." : "Kapalı. Seçtiğin sesi dinlersin."); Y("dBt", d.Bt); Y("sure", d.Sn + " sn");
-    Y("mik", hal == -1 ? "Bilinmiyor" : hal == 1 ? (n == "arama" ? "Aramada kapalı" : n == "sure" ? "Süre bitene kadar kapalı" : n == "sen" ? "Kapalı. Açmak için Bilgisayar'a tıkla" : "Gerekince kendiliğinden açılır") : n == "mik" ? k + " kullanıyor" : "Hazır");
+    Y("mik", hal == -1 ? yok : hal == 1 ? (n == "arama" ? "Aramada kapalı" : n == "sure" ? "Süre bitene kadar kapalı" : n == "sen" ? "Kapalı. Açmak için Bilgisayar'a tıkla" : "Gerekince kendiliğinden açılır") : n == "mik" ? k + " kullanıyor" : "Hazır");
     Y("kis", d.Kisayol ? "Ctrl + Alt + F9 öbür sese geçirir, tekrar basınca geri alır." : "Ctrl + Alt + F9 kısayolunu başka bir program kullanıyor.");
   }
   // Tepsi ve pencere simgesi: iki kulagi iki ayri kaynak rengi olan kulaklik
@@ -139,7 +139,7 @@ class Pencere {
 static class Program {
   [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, int m, int k);
   [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h, int id);
-  static Durum Oku(Worker w, bool kis) { Durum d = new Durum(); d.Src = w.Src; d.Zorla = w.Zorla; d.Sn = w.A.Sn; d.Kis = w.A.Kis; d.Kisik = w.S.Kisik; d.Baslat = w.A.Baslat; d.PcSes = w.A.PcSes; d.TelSes = w.A.TelSes; d.Pil = w.A.Pil; d.PilZaman = w.A.PilZaman; d.Kalan = w.Kalan; d.Neden = w.Neden; d.Kim = w.Who; d.Bagli = w.Tel.Bagli; d.BtIstek = w.Tel.Istek; d.Test = w.Test; d.Kisayol = kis; d.Arama = w.Arama;
+  static Durum Oku(Worker w, bool kis) { Durum d = new Durum(); d.Src = w.Src; d.Kapali = w.Kapali; d.Zorla = w.Zorla; d.Sn = w.A.Sn; d.Kis = w.A.Kis; d.Kisik = w.S.Kisik; d.Baslat = w.A.Baslat; d.PcSes = w.A.PcSes; d.TelSes = w.A.TelSes; d.Pil = w.A.Pil; d.PilZaman = w.A.PilZaman; d.Kalan = w.Kalan; d.Neden = w.Neden; d.Kim = w.Who; d.Bagli = w.Tel.Bagli; d.BtIstek = w.Tel.Istek; d.Test = w.Test; d.Kisayol = kis; d.Arama = w.Arama;
     d.Bt = d.BtIstek ? w.Tel.Durum : "Kapalı. Telefon PC'ye bağlanmaz."; return d; }
   [STAThread] static void Main(string[] a) {
     if (a.Length == 2 && a[0] == "/onizleme") { Onizleme(a[1]); return; }
@@ -158,12 +158,12 @@ static class Program {
       IntPtr h = new WindowInteropHelper(p.W).EnsureHandle(); kis = RegisterHotKey(h, 1, 0x4003, 0x78); bool kis2 = RegisterHotKey(h, 2, 0x4003, 0x79);
       HwndSource.FromHwnd(h).AddHook(delegate(IntPtr hw, int msg, IntPtr wp, IntPtr lp, ref bool ok) { if (msg == 0x312) { if (wp.ToInt32() == 2) w.Arama = !w.Arama; else { if (w.Arama) w.Arama = false; else w.Kisayol(); } p.Goster(Oku(w, kis), true); ok = true; } return IntPtr.Zero; });
       ThreadPool.RegisterWaitForSingleObject(ac, delegate { app.Dispatcher.BeginInvoke(goster); }, null, -1, false);
-      Action guncel = delegate { if (p.Kirli) { p.Kirli = false; w.Uygula(); } Durum d = Oku(w, kis); if (p.W.IsVisible) p.Goster(d, true); D.Icon i = d.Src < 0 ? iYok : d.Src == 1 ? iTel : d.Bagli ? iIki : iPc; if (tray.Icon != i) tray.Icon = i; string t = "İkiSes: " + Pencere.Kisa(d) + (d.Pil >= 0 ? ", pil %" + d.Pil : ""); if (tray.Text != t) tray.Text = t; };
+      Action guncel = delegate { if (p.Kirli) { p.Kirli = false; w.Uygula(); } Durum d = Oku(w, kis); if (p.W.IsVisible) p.Goster(d, true); D.Icon i = d.Kapali || d.Src < 0 ? iYok : d.Src == 1 ? iTel : d.Bagli ? iIki : iPc; if (tray.Icon != i) tray.Icon = i; string t = "İkiSes: " + Pencere.Kisa(d) + (d.Pil >= 0 ? ", pil %" + d.Pil : ""); if (tray.Text != t) tray.Text = t; };
       DispatcherTimer dt = new DispatcherTimer(); dt.Interval = TimeSpan.FromMilliseconds(250); dt.Tick += delegate { guncel(); }; dt.Start();
       p.W.IsVisibleChanged += delegate { guncel(); }; w.Start(); p.Goster(Oku(w, kis), false); if (Array.IndexOf(a, "/sessiz") < 0) goster(); app.Run(); if (kis) UnregisterHotKey(h, 1); if (kis2) UnregisterHotKey(h, 2); GC.KeepAlive(ac); }
   }
   // Pencereyi ornek durumlarla resme doker; kulakliga dokunmaz.
-  static void Onizleme(string klasor) { Durum[] l = { new Durum { Src = 0, Neden = "bag", Bagli = true, Bt = "Bağlı: Telefon", Pil = 67, TelSes = 60 }, new Durum { Src = 1, Neden = "sessiz", Bt = "PC'nin Bluetooth'u kapalı", Pil = 67 }, new Durum { Src = 1, Neden = "sure", Kalan = 28, Bt = "Telefon bekleniyor" }, new Durum { Src = 1, Neden = "arama", Arama = true, Bt = "Bağlı: Telefon", Bagli = true, Pil = 9, Kisik = true }, new Durum { Src = 0, Neden = "bag", Bagli = true, Bt = "Bağlı: Telefon", Pil = 67 } };
+  static void Onizleme(string klasor) { Durum[] l = { new Durum { Src = 0, Neden = "bag", Bagli = true, Bt = "Bağlı: Telefon", Pil = 67, TelSes = 60 }, new Durum { Src = 1, Neden = "sessiz", Bt = "PC'nin Bluetooth'u kapalı", Pil = 67 }, new Durum { Src = 1, Neden = "sure", Kalan = 28, Bt = "Telefon bekleniyor" }, new Durum { Src = 1, Neden = "arama", Arama = true, Bt = "Bağlı: Telefon", Bagli = true, Pil = 9, Kisik = true }, new Durum { Src = 0, Neden = "bag", Bagli = true, Bt = "Bağlı: Telefon", Pil = 67 }, new Durum { Kapali = true, Bt = "Kulaklık kapalı. Açılınca telefon yeniden bağlanır.", Pil = 60 } };
     Application app = new Application(); for (int i = 0; i < l.Length; i++) { Pencere p = new Pencere(); p.Goster(l[i], false); p.Sayfa(i == 4); p.W.ShowInTaskbar = false; p.W.ShowActivated = false; p.W.WindowStartupLocation = WindowStartupLocation.Manual; p.W.Left = -5000; p.W.Top = 0; p.W.Show(); p.W.UpdateLayout(); p.W.Dispatcher.Invoke(new Action(delegate { }), DispatcherPriority.ApplicationIdle); Thread.Sleep(250); p.W.Dispatcher.Invoke(new Action(delegate { }), DispatcherPriority.ApplicationIdle);
       FrameworkElement e = (FrameworkElement)p.W.Content; double o = 1.5, gw = p.W.ActualWidth, gh = e.ActualHeight + e.Margin.Top + e.Margin.Bottom; DrawingVisual v = new DrawingVisual(); using (DrawingContext c = v.RenderOpen()) { c.DrawRectangle(p.W.Background, null, new Rect(0, 0, gw, gh)); c.DrawRectangle(new VisualBrush(e) { Stretch = Stretch.None }, null, new Rect(e.Margin.Left, e.Margin.Top, e.ActualWidth, e.ActualHeight)); }
       RenderTargetBitmap b = new RenderTargetBitmap((int)(gw * o), (int)(gh * o), 96 * o, 96 * o, PixelFormats.Pbgra32); b.Render(v); PngBitmapEncoder en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(b)); using (System.IO.FileStream f = System.IO.File.Create(System.IO.Path.Combine(klasor, "pencere" + (i + 1) + ".png"))) en.Save(f); Console.WriteLine(p.W.ActualHeight); p.W.Hide(); } }

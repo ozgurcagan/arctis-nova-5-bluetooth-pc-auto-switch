@@ -26,6 +26,19 @@ class Karar {
     else { s = 1; Neden = "sessiz"; }
     return simdi = s;
   }
+  // Kulaklik kapaliyken: telefonu biz biraktik, uzaklasmis sayma
+  public void Kapandi() { Uzakta = bagOnce = false; }
   // Kisayol: otomatikteyken obur sese gecer, bir daha basinca otomatige doner
   public void Degistir() { Zorla = Zorla >= 0 ? -1 : 1 - simdi; }
+}
+
+// Kulaklik acik mi? Kulaklik bunu kendi bildirir: B9 02 kapandi, B9 03 acildi. Soru sorulmaz; ilk bildirime kadar acik sayilir.
+// Menzilden cikinca da ayni bildirim gelebilir, bu yuzden telefon hemen degil Bekle saniye sonra birakilir.
+class Guc {
+  public const double Bekle = 15; double kap = -1;
+  public bool Kapali { get { return kap >= 0; } }
+  public bool Birak(double t) { return kap >= 0 && t - kap >= Bekle; }
+  // tus: kulakliktaki dugmeye basilmis, demek ki acik
+  public void Olay(int kod, int deger, bool tus, double t) { if (kod == 0xB9 && deger == 2) { if (kap < 0) kap = t; } else if (kod == 0xB9 && deger == 3 || tus) kap = -1; }
+  public void Sifirla() { kap = -1; }
 }
