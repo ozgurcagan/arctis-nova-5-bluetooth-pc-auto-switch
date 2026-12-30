@@ -38,11 +38,12 @@ Tested only on one **Arctis Nova 5**, USB ID `1038:2232`, on Windows 11 with Ste
 
 Tried on the real headset: automatic switching, both sounds together, separate volumes, the call lock against PC sound and an open PC microphone, starting the 15-minute stay, and turning the Windows startup entry on and off.
 
-Releasing the phone from the PC and connecting it again was tried with a real phone, by triggering it from a test program.
+Releasing the phone from the PC and connecting it again was tried with a real phone, by triggering it from a test program. Starting İkiSes while the headset is off was tried on the real headset: it shows the headset as off and leaves the phone alone.
 
 Not fully tested yet:
 
 - the whole chain of turning the headset off and on again (the "off" message was seen on the real headset, the "on" message is known only from another project)
+- asking the headset again after the PC really sleeps and wakes up (tested only by freezing the program for 35 seconds)
 - a real phone call
 - lowering sounds with a real voice (tested only with the speech threshold removed)
 - the battery level on screen
@@ -71,13 +72,13 @@ Tests for the switching logic: `test\test.cmd`
 - The headset needs about 0.9 seconds to switch (measured once, on the microphone), so your first word can be cut off.
 - Out of dongle range the tool cannot reach the headset. Select the phone before you leave the room.
 - Long notification sounds may trigger a switch.
-- If the headset is already off when İkiSes starts or the PC wakes up, the tool cannot know it until the headset is turned on and off again. Until then it treats the headset as on.
+- İkiSes asks the headset whether it is on only when İkiSes starts and when the PC wakes up. If no answer comes, it treats the headset as on until the headset reports a change.
 - Going out of dongle range may look the same as turning the headset off.
 - The battery level appears only after the headset reports a change.
 
 ## What it changes
 
-It sends the headset only two commands: read the audio source (`0xAB`) and set it (`0xAA 0` or `0xAA 1`). It does not change SteelSeries GG settings or firmware, does not use the internet and does not record audio. It keeps its settings and a small log (`ikises.log`) next to the program, on your PC only. Volume and ducking use the per-app volume in Windows and are restored afterwards.
+It sends the headset only three commands: read the audio source (`0xAB`), set it (`0xAA 0` or `0xAA 1`), and ask whether the headset is on (`0xB0`, read only, sent only when İkiSes starts and when the PC wakes up). It does not change SteelSeries GG settings or firmware, does not use the internet and does not record audio. It keeps its settings and a small log (`ikises.log`) next to the program, on your PC only. Volume and ducking use the per-app volume in Windows and are restored afterwards.
 
 The command details come from [Arctis Sound Manager](https://github.com/loteran/Arctis-Sound-Manager), whose README states GPL-3.0. None of its code is used here.
 
@@ -123,11 +124,12 @@ Yalnız bir adet **Arctis Nova 5** ile denendi: USB kimliği `1038:2232`, Window
 
 Gerçek kulaklıkta denendi: otomatik geçiş, iki sesin birlikte gelmesi, ayrı ses düzeyleri, PC sesi ve açık PC mikrofonuna karşı arama kilidi, 15 dakikalık kalmanın başlaması, Windows ile açılma kaydının açılıp kapanması.
 
-Telefonun bilgisayardan bırakılıp yeniden bağlanması gerçek telefonla, bir deneme programından tetiklenerek denendi.
+Telefonun bilgisayardan bırakılıp yeniden bağlanması gerçek telefonla, bir deneme programından tetiklenerek denendi. İkiSes'i kulaklık kapalıyken başlatmak gerçek kulaklıkta denendi: kulaklığı kapalı gösteriyor ve telefona dokunmuyor.
 
 Henüz tam denenmedi:
 
 - kulaklığı kapatıp açınca her şeyin sırayla çalışması ("kapandı" bildirimi gerçek kulaklıkta görüldü, "açıldı" bildirimi yalnız başka bir projeden biliniyor)
+- bilgisayar gerçekten uyuyup uyanınca kulaklığa yeniden sorma (yalnız program 35 saniye dondurularak denendi)
 - gerçek bir telefon araması
 - gerçek sesle konuşurken kısma (yalnız konuşma eşiği kaldırılarak denendi)
 - pil düzeyinin ekranda görünmesi
@@ -156,13 +158,13 @@ Geçiş mantığının testleri: `test\test.cmd`
 - Kulaklığın geçişi yaklaşık 0,9 saniye sürüyor (mikrofonda bir kez ölçüldü), ilk kelime yutulabilir.
 - Dongle'ın menzili dışında araç kulaklığa ulaşamaz. Odadan çıkmadan önce telefonu seç.
 - Uzun bildirim sesleri geçiş yaptırabilir.
-- İkiSes başlarken ya da bilgisayar uyanırken kulaklık zaten kapalıysa araç bunu, kulaklık bir kez açılıp kapanana kadar bilemez. O zamana kadar açık sayar.
+- İkiSes kulaklığın açık olup olmadığını yalnız kendisi başlarken ve bilgisayar uyanınca sorar. Cevap gelmezse, kulaklık bir değişiklik bildirene kadar açık sayar.
 - Dongle menzilinden çıkmak, kulaklığı kapatmakla aynı görünebilir.
 - Pil düzeyi, kulaklık bir değişiklik bildirince görünür.
 
 ### Neyi değiştirir
 
-Kulaklığa yalnız iki komut gönderir: ses kaynağını oku (`0xAB`) ve seç (`0xAA 0` ya da `0xAA 1`). SteelSeries GG ayarlarını ve kulaklık yazılımını değiştirmez, internete bağlanmaz, ses kaydetmez. Ayarlarını ve küçük bir günlüğü (`ikises.log`) yalnız senin bilgisayarında, programın yanında tutar. Ses düzeyi ve kısma Windows'un uygulama ses düzeyini kullanır, sonra eski hâline getirir.
+Kulaklığa yalnız üç komut gönderir: ses kaynağını oku (`0xAB`), seç (`0xAA 0` ya da `0xAA 1`) ve açık mı diye sor (`0xB0`, yalnız okur, yalnız İkiSes başlarken ve bilgisayar uyanınca gönderilir). SteelSeries GG ayarlarını ve kulaklık yazılımını değiştirmez, internete bağlanmaz, ses kaydetmez. Ayarlarını ve küçük bir günlüğü (`ikises.log`) yalnız senin bilgisayarında, programın yanında tutar. Ses düzeyi ve kısma Windows'un uygulama ses düzeyini kullanır, sonra eski hâline getirir.
 
 Komut bilgisi [Arctis Sound Manager](https://github.com/loteran/Arctis-Sound-Manager) projesinden alındı (README'sinde GPL-3.0 yazıyor). O projenin kodu kullanılmadı.
 
