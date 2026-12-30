@@ -37,4 +37,8 @@ static class KT { static int bad; delegate bool F(double t); delegate int M(doub
   Guc g = new Guc(); g.Olay(0xB7, 60, false, 1); g.Olay(0xBB, 3, false, 2); Esit("pil ve sarj bildirimi kapatmaz", g.Kapali, false);
   g.Olay(0xB9, 2, false, 5); g.Olay(0xB7, 60, false, 6); Esit("pil bildirimi acmaz", g.Kapali, true); g.Olay(0xB9, 2, false, 12); Esit("yinelenen bildirim sureyi uzatmaz", g.Birak(20), true);
   g.Olay(0xAA, 1, true, 21); Esit("dugmeye basildi, acik", g.Kapali || g.Birak(40), false);
+  // Baslarken ve uyaninca sorulan sorunun cevabi
+  g = new Guc(); g.Cevap(2, 1); Esit("soruldu, zaten kapali: telefon beklemeden birakilir", g.Kapali && g.Birak(1), true); g.Olay(0xB9, 3, false, 5); Esit("sonra acildi", g.Kapali || g.Birak(40), false);
+  g = new Guc(); g.Cevap(3, 1); Esit("soruldu, acik", g.Kapali || g.Birak(40), false); g.Olay(0xB9, 2, false, 50); Esit("sonra kapandi, 15 sn beklenir", g.Kapali && !g.Birak(64) && g.Birak(65), true);
+  g = new Guc(); g.Cevap(-1, 1); g.Cevap(7, 1); Esit("cevap yok ya da bilinmiyor: acik sayilir", g.Kapali, false);
   Console.WriteLine(bad == 0 ? "hepsi tamam" : bad + " hata"); return bad; } }
