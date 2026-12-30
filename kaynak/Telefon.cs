@@ -9,8 +9,8 @@ using Windows.Media.Audio;
 class Telefon {
   class B { public AudioPlaybackConnection c; public string ad; public bool acik; public DateTime dene; }
   readonly Dictionary<string, B> l = new Dictionary<string, B>(); readonly Action<string> log; volatile bool stop;
-  // Kulaklik kapaliyken telefon PC'ye bagli tutulmaz, yoksa sesi bosa gider
-  public volatile bool Istek = true, Bagli, Kulaksiz; bool Ac { get { return Istek && !Kulaksiz; } } public volatile string Ad = "", Durum = "Bakılıyor...";
+  // Kulaksiz: ilk durum ogrenilene kadar da dogrudur. Kulaklik kapaliyken telefon PC'ye bagli tutulmaz, yoksa sesi bosa gider
+  public volatile bool Istek = true, Bagli, Kulaksiz = true; bool Ac { get { return Istek && !Kulaksiz; } } public volatile string Ad = "", Durum = "Bakılıyor...";
   public Telefon(Action<string> g) { log = g; Thread t = new Thread(Loop); t.IsBackground = true; t.SetApartmentState(ApartmentState.MTA); t.Start(); }
   public void Stop() { stop = true; }
   void Guncelle() { bool a = false; string ad = ""; lock (l) foreach (B b in l.Values) if (b.acik) { a = true; ad = b.ad; } if (a != Bagli) log(a ? "telefon PC'ye baglandi" : "telefonun PC baglantisi kesildi"); Ad = ad; Bagli = a; }

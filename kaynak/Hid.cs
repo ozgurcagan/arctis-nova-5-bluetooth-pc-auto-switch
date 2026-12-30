@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using Microsoft.Win32.SafeHandles;
 
-// Kulakliga yalniz iki komut gider: 0xAB (kaynagi oku) ve 0xAA 0/1 (kaynagi sec).
+// Kulakliga yalniz uc komut gider: 0xAB (kaynagi oku), 0xAA 0/1 (kaynagi sec) ve 0xB0 (acik mi, yalniz okur).
 static class Hid {
   [DllImport("hid.dll")] static extern void HidD_GetHidGuid(out Guid g);
   [DllImport("hid.dll")] static extern bool HidD_GetPreparsedData(SafeFileHandle h, out IntPtr p);
@@ -77,7 +77,7 @@ static class Hid {
       if (Io(r, r.Length, 1000) == null) throw new Exception("Komut gonderilemedi (sure doldu)");
       Thread.Sleep(60);
     }
-    public void AskSource() { Send(0xAB); }
+    public void AskSource() { Send(0xAB); }  public void AskPower() { Send(0xB0); }
     public void SetSource(int v) { if (v != 0 && v != 1) throw new ArgumentException(); Send(0xAA, (byte)v); }
     public void Dispose() { H.Dispose(); }
   }

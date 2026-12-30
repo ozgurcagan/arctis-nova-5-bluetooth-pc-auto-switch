@@ -32,13 +32,15 @@ class Karar {
   public void Degistir() { Zorla = Zorla >= 0 ? -1 : 1 - simdi; }
 }
 
-// Kulaklik acik mi? Kulaklik bunu kendi bildirir: B9 02 kapandi, B9 03 acildi. Soru sorulmaz; ilk bildirime kadar acik sayilir.
+// Kulaklik acik mi? Kulaklik bunu kendi bildirir: B9 02 kapandi, B9 03 acildi. Yalniz program baslarken ve PC uyaninca bir kez sorulur (B0); cevap gelmezse acik sayilir.
 // Menzilden cikinca da ayni bildirim gelebilir, bu yuzden telefon hemen degil Bekle saniye sonra birakilir.
 class Guc {
-  public const double Bekle = 15; double kap = -1;
-  public bool Kapali { get { return kap >= 0; } }
-  public bool Birak(double t) { return kap >= 0 && t - kap >= Bekle; }
+  public const double Bekle = 15; const double Acik = double.PositiveInfinity; double kap = Acik;
+  public bool Kapali { get { return kap != Acik; } }
+  public bool Birak(double t) { return Kapali && t - kap >= Bekle; }
   // tus: kulakliktaki dugmeye basilmis, demek ki acik
-  public void Olay(int kod, int deger, bool tus, double t) { if (kod == 0xB9 && deger == 2) { if (kap < 0) kap = t; } else if (kod == 0xB9 && deger == 3 || tus) kap = -1; }
-  public void Sifirla() { kap = -1; }
+  public void Olay(int kod, int deger, bool tus, double t) { if (kod == 0xB9 && deger == 2) { if (!Kapali) kap = t; } else if (kod == 0xB9 && deger == 3 || tus) kap = Acik; }
+  // Sorunun cevabi: 2 kapali, 3 acik. Zaten kapaliysa kisa kopma degildir, telefon beklemeden birakilir
+  public void Cevap(int deger, double t) { if (deger == 2) kap = t - Bekle; else if (deger == 3) kap = Acik; }
+  public void Sifirla() { kap = Acik; }
 }

@@ -6,7 +6,7 @@ using System.Threading;
 
 class Worker {
   readonly object k = new object(), kk = new object(); readonly AutoResetEvent wake = new AutoResetEvent(false); readonly Stopwatch saat = Stopwatch.StartNew();
-  volatile bool stop, recheck = true, test; volatile int src = -1, tus = -1; volatile string who = "", neden = ""; Thread ana;
+  volatile bool stop, recheck = true, test; volatile int src = -1, tus = -1, sor = 3, bildirim; double uyandi = -99; volatile string who = "", neden = ""; Thread ana;
   readonly Karar karar = new Karar(0); readonly Guc guc = new Guc(); public readonly Telefon Tel;
   public readonly Ayar A = new Ayar(); public readonly Ses S;
   public Worker() { karar.Sessizlik = A.Sn; Tel = new Telefon(Log); Tel.Istek = A.Bt; S = new Ses(A, delegate { return Arama; }, Log); }
@@ -28,23 +28,28 @@ class Worker {
   // Kapanirken kulakligi PC sesinde birakir
   public void Stop() { stop = true; S.Stop(); Tel.Stop(); wake.Set(); if (ana != null) ana.Join(3000); }
 
-  static int Ask(Hid.Dev d) { d.AskSource(); Stopwatch w = Stopwatch.StartNew();
-    while (w.ElapsedMilliseconds < 1500) { byte[] r = d.Read(300); if (r != null && r.Length > 2 && r[1] == 0xAB) return r[2]; } return -1; }
+  static int Ask(Hid.Dev d) { d.AskSource(); return Cevap(d, 0xAB); }
+  static int Cevap(Hid.Dev d, int kod) { Stopwatch w = Stopwatch.StartNew();
+    while (w.ElapsedMilliseconds < 1500) { byte[] r = d.Read(300); if (r != null && r.Length > 2 && r[1] == kod) return r[2]; } return -1; }
 
   // Kulakligin kendi gonderdigi olaylar (tus, pil): yalniz dinler, soru sormaz.
-  void Listen() { while (!stop) { try { using (Hid.Dev e = new Hid.Dev("mi_05", false)) { lock (kk) guc.Sifirla(); recheck = true; wake.Set();
-      while (!stop) { byte[] r = e.Read(5000); if (r == null) continue; Log("olay " + BitConverter.ToString(r, 1, Math.Min(4, r.Length - 1))); bool dugme = r.Length > 3 && r[1] == 0xAA && r[3] == 3 && r[2] <= 1; if (r.Length > 2) lock (kk) guc.Olay(r[1], r[2], dugme, saat.Elapsed.TotalSeconds); if (dugme) tus = r[2]; else if (r.Length > 2 && r[1] == 0xB7 && r[2] <= 100) { A.PilZaman = DateTime.Now.ToString("dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture); A.Pil = r[2]; A.Yaz(); } else recheck = true; wake.Set(); } } }
+  void Listen() { bool ilk = true; while (!stop) { try { using (Hid.Dev e = new Hid.Dev("mi_05", false)) { // Dongle uyanistan sonra yeniden baglandiysa sor, baska zaman eski bilgiyi unut
+      lock (kk) { if (!ilk) { if (saat.Elapsed.TotalSeconds - uyandi < 60) sor = 3; else guc.Sifirla(); } ilk = false; } recheck = true; wake.Set();
+      while (!stop) { byte[] r = e.Read(5000); if (r == null) continue; Log("olay " + BitConverter.ToString(r, 1, Math.Min(4, r.Length - 1))); bool dugme = r.Length > 3 && r[1] == 0xAA && r[3] == 3 && r[2] <= 1; if (r.Length > 2) lock (kk) { if (r[1] == 0xB9 || dugme) bildirim++; guc.Olay(r[1], r[2], dugme, saat.Elapsed.TotalSeconds); } if (dugme) tus = r[2]; else if (r.Length > 2 && r[1] == 0xB7 && r[2] <= 100) { A.PilZaman = DateTime.Now.ToString("dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture); A.Pil = r[2]; A.Yaz(); } else recheck = true; wake.Set(); } } }
     catch (Exception x) { Log("dinleme: " + x.Message); Thread.Sleep(5000); } } }
 
   void Loop() {
-    double next = 0, mikSon = -1, medSon = -1; bool mic = false; int med = -1; string kim = ""; bool erken = true, kapali = false; double erkenT = -1, once = 0; Medya.Durum();
+    double next = 0, mikSon = -1, medSon = -1; bool mic = false; int med = -1; string kim = ""; bool erken = true, kapali = false; double erkenT = -1, once = 0, sorT = 0; Medya.Durum();
     while (!stop) {
       try {
         // Ayri bir olcum programi calisirken araya girme
-        EventWaitHandle tv; if (EventWaitHandle.TryOpenExisting("IkiSes_test", out tv)) { tv.Dispose(); test = true; src = -1; recheck = true; next = 0; wake.WaitOne(500); continue; }
+        EventWaitHandle tv; if (EventWaitHandle.TryOpenExisting("IkiSes_test", out tv)) { tv.Dispose(); test = true; src = -1; recheck = true; next = 0; once = saat.Elapsed.TotalSeconds; wake.WaitOne(500); continue; }
         test = false; double t = saat.Elapsed.TotalSeconds;
-        // PC uyuyup uyandiysa arada gelen bildirim kacmis olabilir: kapali bilgisine guvenme
-        bool birak; lock (kk) { if (t - once > 30) guc.Sifirla(); birak = guc.Birak(t); if (guc.Kapali) karar.Kapandi(); if (guc.Kapali != kapali) { kapali = !kapali; recheck = true; next = 0; Log(kapali ? "kulaklik kapandi ya da menzilden cikti" : "kulaklik acik"); } } once = t;
+        // PC uyuyup uyandiysa arada gelen bildirim kacmis olabilir: yeniden sor
+        lock (kk) if (t - once > 30) { uyandi = t; guc.Sifirla(); sor = 3; sorT = 0; }
+        if (sor > 0 && t >= sorT) { int b0 = bildirim, v = -1; string hata = "cevap yok"; try { using (Hid.Dev d = new Hid.Dev("mi_03", true)) { d.AskPower(); v = Cevap(d, 0xB0); } } catch (Exception x) { hata = x.Message; }
+          t = saat.Elapsed.TotalSeconds; lock (kk) { if (v >= 0 && bildirim == b0) guc.Cevap(v, t); if (v >= 0) sor = 0; else { sor--; sorT = t + 3; } } Log("kulakliga soruldu: " + (v == 2 ? "kapali" : v == 3 ? "acik" : v >= 0 ? "bilinmeyen cevap " + v : hata)); }
+        bool birak; lock (kk) { birak = guc.Birak(t); if (guc.Kapali) karar.Kapandi(); if (guc.Kapali != kapali) { kapali = !kapali; recheck = true; next = 0; Log(kapali ? "kulaklik kapandi ya da menzilden cikti" : "kulaklik acik"); } } once = t;
         if (birak && !Tel.Kulaksiz && Tel.Istek) Log("telefon birakildi, kulaklik kapali"); Tel.Kulaksiz = birak;
         if (kapali) { src = -1; neden = "kapali"; wake.WaitOne(500); continue; }
         if (t - mikSon >= 0.25) { mikSon = t; List<string> u = Mik.Users(null); mic = u.Count > 0; if (mic) who = u[0]; }
