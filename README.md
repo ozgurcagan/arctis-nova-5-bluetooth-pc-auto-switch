@@ -25,6 +25,7 @@ The Arctis Nova 5 can stay connected to the PC dongle and to a phone over Blueto
 - Lowers other sounds while you speak into the PC microphone
 - Call lock (`Ctrl + Alt + F10`): stays on the phone until you turn it off
 - Stay on the phone for 15, 30 or 60 minutes
+- Notices when the headset is turned off, shows it, and after 15 seconds lets go of the phone so its sound does not play into a headset that is off. Reconnects when the headset is back
 - Headset battery, from what the headset reports by itself
 - Manual switch (`Ctrl + Alt + F9`)
 - Starts with Windows. This is on by default, with a switch in the settings
@@ -37,8 +38,11 @@ Tested only on one **Arctis Nova 5**, USB ID `1038:2232`, on Windows 11 with Ste
 
 Tried on the real headset: automatic switching, both sounds together, separate volumes, the call lock against PC sound and an open PC microphone, starting the 15-minute stay, and turning the Windows startup entry on and off.
 
+Releasing the phone from the PC and connecting it again was tried with a real phone, by triggering it from a test program.
+
 Not fully tested yet:
 
+- the whole chain of turning the headset off and on again (the "off" message was seen on the real headset, the "on" message is known only from another project)
 - a real phone call
 - lowering sounds with a real voice (tested only with the speech threshold removed)
 - the battery level on screen
@@ -67,6 +71,8 @@ Tests for the switching logic: `test\test.cmd`
 - The headset needs about 0.9 seconds to switch (measured once, on the microphone), so your first word can be cut off.
 - Out of dongle range the tool cannot reach the headset. Select the phone before you leave the room.
 - Long notification sounds may trigger a switch.
+- If the headset is already off when İkiSes starts or the PC wakes up, the tool cannot know it until the headset is turned on and off again. Until then it treats the headset as on.
+- Going out of dongle range may look the same as turning the headset off.
 - The battery level appears only after the headset reports a change.
 
 ## What it changes
@@ -104,6 +110,7 @@ Arctis Nova 5 hem dongle'a hem telefona bağlı kalabiliyor, ama denediğimiz ku
 - Bilgisayar mikrofonuna konuşurken diğer sesleri kısma
 - Arama kilidi (`Ctrl + Alt + F10`): kapatana kadar telefonda kalır
 - 15, 30 ya da 60 dakika telefonda kalma
+- Kulaklığın kapandığını fark eder, gösterir ve 15 saniye sonra telefonu bırakır, böylece telefonun sesi kapalı kulaklığa gitmez. Kulaklık açılınca yeniden bağlar
 - Kulaklığın kendi bildirdiği pil düzeyi
 - Elle geçiş (`Ctrl + Alt + F9`)
 - Windows ile açılma. Baştan açık gelir, ayarlarda anahtarı vardır
@@ -116,8 +123,11 @@ Yalnız bir adet **Arctis Nova 5** ile denendi: USB kimliği `1038:2232`, Window
 
 Gerçek kulaklıkta denendi: otomatik geçiş, iki sesin birlikte gelmesi, ayrı ses düzeyleri, PC sesi ve açık PC mikrofonuna karşı arama kilidi, 15 dakikalık kalmanın başlaması, Windows ile açılma kaydının açılıp kapanması.
 
+Telefonun bilgisayardan bırakılıp yeniden bağlanması gerçek telefonla, bir deneme programından tetiklenerek denendi.
+
 Henüz tam denenmedi:
 
+- kulaklığı kapatıp açınca her şeyin sırayla çalışması ("kapandı" bildirimi gerçek kulaklıkta görüldü, "açıldı" bildirimi yalnız başka bir projeden biliniyor)
 - gerçek bir telefon araması
 - gerçek sesle konuşurken kısma (yalnız konuşma eşiği kaldırılarak denendi)
 - pil düzeyinin ekranda görünmesi
@@ -146,6 +156,8 @@ Geçiş mantığının testleri: `test\test.cmd`
 - Kulaklığın geçişi yaklaşık 0,9 saniye sürüyor (mikrofonda bir kez ölçüldü), ilk kelime yutulabilir.
 - Dongle'ın menzili dışında araç kulaklığa ulaşamaz. Odadan çıkmadan önce telefonu seç.
 - Uzun bildirim sesleri geçiş yaptırabilir.
+- İkiSes başlarken ya da bilgisayar uyanırken kulaklık zaten kapalıysa araç bunu, kulaklık bir kez açılıp kapanana kadar bilemez. O zamana kadar açık sayar.
+- Dongle menzilinden çıkmak, kulaklığı kapatmakla aynı görünebilir.
 - Pil düzeyi, kulaklık bir değişiklik bildirince görünür.
 
 ### Neyi değiştirir
